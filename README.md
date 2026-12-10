@@ -1,6 +1,6 @@
 # SalonEase: Salon Appointment and Management System
 
-**Student:** [IGIRANEZA Bernice Gentille] | **ID:** [27708]
+**Names:** IGIRANEZA Bernice Gentille | **ID:** 27708
 **Course:** INSY 8311 – Database Development with PL/SQL | **Instructor:** Eric Maniraguha
 **Institution:** Adventist University of Central Africa (AUCA), Faculty of Information Technology
 **Academic year:** 2026–2027, Semester I | **Capstone:** Final Exam (/40)
