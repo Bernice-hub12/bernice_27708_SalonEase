@@ -79,18 +79,32 @@ Option chosen: **User interface** combined with **Analytics dashboard**, built i
 | Audit trigger → `AUDIT_LOG` | Records who changed or cancelled an appointment and when. |
 | Exceptions | Custom errors such as `stylist_not_available` and `invalid_appointment_time`. |
 
-## 8. Repository structure
+**8. Phase I – Business Process Modeling**
 
-```
-firstname_studentID_salonEase/
-├── README.md
-├── data/                 raw dataset + data/README.md
-├── docs/
-│   ├── research/         research_log.md
-│   ├── proposal/         SalonEase_Proposal.docx
-│   └── presentation/     SalonEase_Presentation.pptx (+ slide_outline.md)
-└── innovation/           APEX app and dashboard docs (later phases)
-```
+**1. The business process**
+Process: Appointment booking, service delivery and payment (booking-to-payment).
+Purpose. To manage a client's visit from the first request to the final payment in one controlled flow, so
+every booking, cancellation and payment is stored in the Oracle database instead of a paper notebook.
+Objectives
+• Register clients once and reuse their records.
+• Let the client choose a service, a stylist, and a date and time that are really available.
+• Prevent double booking and bookings in the past or outside opening hours.
+• Record each completed service and its payment in the database.
+• Keep an audit trail of every important change.
+Expected outcome. Every request ends with a completed service and a recorded payment, stored in the
+database and available for reports. If no suitable slot is free, the client chooses another date and time
+until one is found.
+Problem it addresses. The salon currently uses paper notebooks, which causes double booking,
+scattered client, service and payment records, no quick view of daily or monthly earnings, and no view
+of popular services or cancellations.
+Why it matters to the salon
+• It is where revenue is created: every payment comes from this process.
+• It protects income: a double booking or a forgotten cancellation wastes a stylist's time. 
+• It produces the data for management reports: daily bookings, monthly revenue, and popular services.
+
+2. Modelling tool used was canva.
+3. The published diagram link: https://canva.link/dma9gyvf7yfrm6q
+4. A link to the supporting explanation document: docs/business_process/business-process_explanation
 
 ## 9. References (APA)
 
