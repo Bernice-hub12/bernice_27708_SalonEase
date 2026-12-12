@@ -1,0 +1,113 @@
+SalonEase Phase V tests | 2026-12-13 00:30:20 | PDB WED_27708_BERNICE_SALONEASE_DB | user BERNICE_ADMIN
+--------------------------------------------------------------------------------------------------------------------------------------------
+PASS  S-00   setup check: stylist 1 is S1                                          expected=S1          actual=S1
+PASS  F-01   fn_time_to_min: 08:00 is 480 minutes                                  expected=480         actual=480
+PASS  F-02   fn_time_to_min edge: 23:59 is 1439 (last minute of the day)           expected=1439        actual=1439
+PASS  F-03   fn_time_to_min invalid: 24:00 (hour above 23)                         expected=ORA-20002   actual=ORA-20002
+PASS  F-04   fn_time_to_min invalid: 08:60 (minutes above 59)                      expected=ORA-20002   actual=ORA-20002
+PASS  F-05   fn_time_to_min invalid: 9:30 (needs two digits)                       expected=ORA-20002   actual=ORA-20002
+PASS  F-06   fn_time_to_min invalid: NULL                                          expected=ORA-20002   actual=ORA-20002
+PASS  F-10   fn_is_valid_booking_time edge: tomorrow 08:00, 30 min (opening time)  expected=Y           actual=Y
+PASS  F-11   fn_is_valid_booking_time invalid: 07:45 (before opening)              expected=N           actual=N
+PASS  F-12   fn_is_valid_booking_time edge: 19:30, 30 min ends exactly at closing  expected=Y           actual=Y
+PASS  F-13   fn_is_valid_booking_time invalid: 19:45, 30 min ends after closing    expected=N           actual=N
+PASS  F-14   fn_is_valid_booking_time invalid: 19:30, 31 min ends 1 minute late    expected=N           actual=N
+PASS  F-15   fn_is_valid_booking_time invalid: yesterday                           expected=N           actual=N
+PASS  F-16   fn_is_valid_booking_time invalid: unreadable time xx                  expected=N           actual=N
+PASS  F-20   fn_get_service_price: service 1 costs 50                              expected=50          actual=50
+PASS  F-21   fn_get_service_price: service 8 costs 42                              expected=42          actual=42
+PASS  F-22   fn_get_service_price invalid: service 9999 does not exist             expected=ORA-20003   actual=ORA-20003
+PASS  F-30   fn_calc_booking_total: booking 0 equals SUM(unit_price) of its lines  expected=50          actual=50
+PASS  F-31   fn_calc_booking_total invalid: booking 999999 does not exist          expected=ORA-20003   actual=ORA-20003
+PASS  F-40   fn_is_stylist_available: the slot of existing booking 0 is taken      expected=N           actual=N
+PASS  F-41   fn_is_stylist_available: S1 tomorrow 10:00 is free (nothing booked yetexpected=Y           actual=Y
+PASS  F-42   fn_is_stylist_available invalid: no stylist given                     expected=ORA-20008   actual=ORA-20008
+PASS  R-01   pr_register_client: normal client gets an id                          expected=NOTNULL     actual=NOTNULL
+PASS  R-02   pr_register_client: email is stored in lower case                     expected=test.client actual=test.client@example.com
+PASS  R-03   pr_register_client edge: spaces inside the phone are removed          expected=+2507880000 actual=+250788000002
+PASS  R-04   pr_register_client edge: 9-digit phone (shortest allowed)             expected=NOTNULL     actual=NOTNULL
+PASS  R-10   pr_register_client invalid: phone already registered                  expected=ORA-20005   actual=ORA-20005
+PASS  R-11   pr_register_client invalid: email already registered                  expected=ORA-20005   actual=ORA-20005
+PASS  R-12   pr_register_client invalid: 8-digit phone (one digit too short)       expected=ORA-20008   actual=ORA-20008
+PASS  R-13   pr_register_client invalid: email without @                           expected=ORA-20008   actual=ORA-20008
+PASS  R-14   pr_register_client invalid: blank first name                          expected=ORA-20008   actual=ORA-20008
+PASS  R-15   pr_register_client invalid: phone missing                             expected=ORA-20008   actual=ORA-20008
+PASS  B-01   pr_book_appointment: normal booking gets an id                        expected=NOTNULL     actual=NOTNULL
+PASS  B-02   pr_book_appointment: new booking status is BOOKED                     expected=BOOKED      actual=BOOKED
+PASS  B-03   pr_book_appointment: total of the new booking is 50                   expected=50          actual=50
+PASS  B-10   pr_book_appointment invalid: S1 again at 10:15 overlaps the 10:00-10:3expected=ORA-20001   actual=ORA-20001
+PASS  B-11   pr_book_appointment edge: 10:30 starts exactly when 10:00-10:30 ends  expected=NOTNULL     actual=NOTNULL
+PASS  B-12   pr_book_appointment: a different stylist at the same time is fine     expected=NOTNULL     actual=NOTNULL
+PASS  B-13   pr_book_appointment edge: 08:00 (opening time)                        expected=NOTNULL     actual=NOTNULL
+PASS  B-14   pr_book_appointment edge: 19:30, 30 min, ends at closing              expected=NOTNULL     actual=NOTNULL
+PASS  B-15   pr_book_appointment invalid: 07:45 is before opening                  expected=ORA-20002   actual=ORA-20002
+PASS  B-16   pr_book_appointment invalid: 19:45 ends after closing                 expected=ORA-20002   actual=ORA-20002
+PASS  B-17   pr_book_appointment invalid: yesterday                                expected=ORA-20002   actual=ORA-20002
+PASS  B-18   pr_book_appointment invalid: time 9:30 is not HH:MI                   expected=ORA-20002   actual=ORA-20002
+PASS  B-20   pr_book_appointment invalid: client 999999 does not exist             expected=ORA-20003   actual=ORA-20003
+PASS  B-21   pr_book_appointment invalid: stylist 999 does not exist               expected=ORA-20003   actual=ORA-20003
+PASS  B-22   pr_book_appointment invalid: stylist S6 is INACTIVE                   expected=ORA-20007   actual=ORA-20007
+PASS  B-23   pr_book_appointment invalid: empty service list                       expected=ORA-20008   actual=ORA-20008
+PASS  B-24   pr_book_appointment invalid: same service listed twice                expected=ORA-20005   actual=ORA-20005
+PASS  B-30   pr_book_appointment: two services, total is 50 + 60 = 110             expected=110         actual=110
+PASS  B-31   pr_book_appointment invalid: 15:00 overlaps 14:00 + 75 minutes (ends 1expected=ORA-20001   actual=ORA-20001
+PASS  B-32   pr_book_appointment edge: 15:15 starts exactly when the 75-minute bookexpected=NOTNULL     actual=NOTNULL
+PASS  B-40   pr_book_appointment invalid: second service 9999 does not exist       expected=ORA-20003   actual=ORA-20003
+PASS  B-41   ROLLBACK TO SAVEPOINT: failed booking left no booking row             expected=1959        actual=1959
+PASS  B-42   ROLLBACK TO SAVEPOINT: no orphan service lines left behind            expected=0           actual=0
+PASS  B-43   ROLLBACK TO SAVEPOINT: stylist 4 has nothing tomorrow                 expected=0           actual=0
+PASS  D-01   pr_complete_appointment: yesterday BOOKED becomes COMPLETED           expected=COMPLETED   actual=COMPLETED
+PASS  D-02   pr_complete_appointment edge: an appointment dated today can be compleexpected=COMPLETED   actual=COMPLETED
+PASS  D-03   pr_complete_appointment invalid: already COMPLETED                    expected=ORA-20004   actual=ORA-20004
+PASS  D-04   pr_complete_appointment invalid: appointment is tomorrow              expected=ORA-20004   actual=ORA-20004
+PASS  D-05   pr_complete_appointment invalid: booking 999999 does not exist        expected=ORA-20003   actual=ORA-20003
+PASS  D-10   pr_cancel_appointment: OUT parameter returns the previous status      expected=BOOKED      actual=BOOKED
+PASS  D-11   pr_cancel_appointment: status is now CANCELLED                        expected=CANCELLED   actual=CANCELLED
+PASS  D-12   cancelling frees the slot: S2 tomorrow 10:00 is free again            expected=Y           actual=Y
+PASS  D-13   pr_cancel_appointment invalid: already CANCELLED                      expected=ORA-20004   actual=ORA-20004
+PASS  D-14   pr_cancel_appointment invalid: BOOKED but dated yesterday             expected=ORA-20004   actual=ORA-20004
+PASS  D-15   pr_cancel_appointment invalid: booking 999999 does not exist          expected=ORA-20003   actual=ORA-20003
+PASS  P-01   pr_record_payment: IN OUT amount NULL pays the whole balance (50)     expected=50          actual=50
+PASS  P-02   pr_record_payment: OUT payment id returned                            expected=NOTNULL     actual=NOTNULL
+PASS  P-03   pr_record_payment invalid: booking is already fully paid              expected=ORA-20006   actual=ORA-20006
+PASS  P-10   pr_record_payment: part payment of 20 on a total of 50                expected=20          actual=20
+PASS  P-11   pr_record_payment invalid: 40 is more than the balance of 30          expected=ORA-20006   actual=ORA-20006
+PASS  P-12   pr_record_payment invalid: amount 0                                   expected=ORA-20006   actual=ORA-20006
+PASS  P-13   pr_record_payment invalid: negative amount                            expected=ORA-20006   actual=ORA-20006
+PASS  P-14   pr_record_payment edge: exactly the balance (30) is accepted          expected=30          actual=30
+PASS  P-15   payments of the booking add up to its total                           expected=50          actual=50
+PASS  P-16   pr_record_payment invalid: 1 more after full payment                  expected=ORA-20006   actual=ORA-20006
+PASS  P-17   pr_record_payment invalid: unknown method BITCOIN                     expected=ORA-20008   actual=ORA-20008
+PASS  P-18   pr_record_payment invalid: booking is only BOOKED                     expected=ORA-20004   actual=ORA-20004
+PASS  P-19   pr_record_payment invalid: booking is CANCELLED                       expected=ORA-20004   actual=ORA-20004
+PASS  P-20   pr_record_payment invalid: booking 999999 does not exist              expected=ORA-20003   actual=ORA-20003
+PASS  K-01   fn_month_revenue: 2018-03 equals SUM(amount) of that month            expected=20310       actual=20310
+PASS  K-02   fn_month_revenue edge: a month with no payments is 0                  expected=0           actual=0
+PASS  K-03   fn_month_revenue invalid: month 13                                    expected=ORA-20008   actual=ORA-20008
+PASS  K-04   fn_month_revenue invalid: text abc                                    expected=ORA-20008   actual=ORA-20008
+PASS  K-10   pr_close_past_bookings: every past BOOKED row is closed (count matchesexpected=3           actual=3
+PASS  K-11   pr_close_past_bookings: a past BOOKED row becomes NO_SHOW             expected=NO_SHOW     actual=NO_SHOW
+PASS  K-12   pr_close_past_bookings edge: a BOOKED row dated today is NOT closed   expected=BOOKED      actual=BOOKED
+PASS  K-13   pr_close_past_bookings: running it again closes nothing (0)           expected=0           actual=0
+PASS  K-14   pr_close_past_bookings invalid: NULL date                             expected=ORA-20008   actual=ORA-20008
+Day             Payments         Revenue
+2018-03-04             3          150.00
+2018-03-06            19          988.00
+2018-03-07            11          588.00
+2018-03-08            20        1,051.00
+2018-03-09            15          763.00
+2018-03-10            18          938.00
+2018-03-11             3          206.00
+2018-03-13            17        1,390.00
+2018-03-14             9          796.00
+TOTAL (9 days)       115        6,870.00
+PASS  K-20   pr_print_daily_revenue: prints 2018-03-01 to 2018-03-14 without error expected=OK          actual=OK
+PASS  K-21   pr_print_daily_revenue invalid: first date after the second           expected=ORA-20008   actual=ORA-20008
+PASS  Z-01   after ROLLBACK: booking row count is as before the tests              expected=1952        actual=1952
+PASS  Z-02   after ROLLBACK: booking_service row count is as before                expected=1952        actual=1952
+PASS  Z-03   after ROLLBACK: payment row count is as before                        expected=1699        actual=1699
+PASS  Z-04   after ROLLBACK: client row count is as before                         expected=700         actual=700
+PASS  Z-05   after ROLLBACK: stylist S6 is ACTIVE                                  expected=ACTIVE      actual=ACTIVE
+--------------------------------------------------------------------------------------------------------------------------------------------
+TOTAL: 97 tests | PASS 97 | FAIL 0
+
