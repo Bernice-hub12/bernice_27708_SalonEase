@@ -1,0 +1,71 @@
+
+SQL*Loader: Release 21.0.0.0.0 - Production on Sat Dec 12 13:48:25 2026
+Version 21.3.0.0.0
+
+Copyright (c) 1982, 2021, Oracle and/or its affiliates.  All rights reserved.
+
+Control File:   05_staging_load.ctl
+Data File:      hair_salon_no_show_wrangled_df.csv
+  File processing option string: "str '\r\n'"
+  Bad File:     05_staging_load.bad
+  Discard File:  none specified
+ 
+ (Allow all discards)
+
+Number to load: ALL
+Number to skip: 1
+Errors allowed: 50
+Bind array:     250 rows, maximum of 1048576 bytes
+Continuation:    none specified
+Path used:      Conventional
+
+Table STG_HAIR_SALON, loaded from every logical record.
+Insert option in effect for this table: TRUNCATE
+TRAILING NULLCOLS option in effect
+
+   Column Name                  Position   Len  Term Encl Datatype
+------------------------------ ---------- ----- ---- ---- ---------------------
+ROW_IDX                             FIRST    50   ,  O(") CHARACTER            
+BOOK_TOD                             NEXT    50   ,  O(") CHARACTER            
+BOOK_DOW                             NEXT    50   ,  O(") CHARACTER            
+BOOK_CATEGORY                        NEXT    50   ,  O(") CHARACTER            
+BOOK_STAFF                           NEXT    50   ,  O(") CHARACTER            
+LAST_CATEGORY                        NEXT    50   ,  O(") CHARACTER            
+LAST_STAFF                           NEXT    50   ,  O(") CHARACTER            
+LAST_DAY_SERVICES                    NEXT    50   ,  O(") CHARACTER            
+LAST_RECEIPT_TOT                     NEXT    50   ,  O(") CHARACTER            
+LAST_DOW                             NEXT    50   ,  O(") CHARACTER            
+LAST_TOD                             NEXT    50   ,  O(") CHARACTER            
+LAST_NOSHOW                          NEXT    50   ,  O(") CHARACTER            
+LAST_PROD_FLAG                       NEXT    50   ,  O(") CHARACTER            
+LAST_CUMREV                          NEXT    50   ,  O(") CHARACTER            
+LAST_CUMBOOK                         NEXT    50   ,  O(") CHARACTER            
+LAST_CUMSTYLE                        NEXT    50   ,  O(") CHARACTER            
+LAST_CUMCOLOR                        NEXT    50   ,  O(") CHARACTER            
+LAST_CUMPROD                         NEXT    50   ,  O(") CHARACTER            
+LAST_CUMCANCEL                       NEXT    50   ,  O(") CHARACTER            
+LAST_CUMNOSHOW                       NEXT    50   ,  O(") CHARACTER            
+NOSHOW                               NEXT    50   ,  O(") CHARACTER            
+RECENCY                              NEXT    50   ,  O(") CHARACTER            
+
+
+Table STG_HAIR_SALON:
+  1952 Rows successfully loaded.
+  0 Rows not loaded due to data errors.
+  0 Rows not loaded because all WHEN clauses were failed.
+  0 Rows not loaded because all fields were null.
+
+
+Space allocated for bind array:                 286000 bytes(250 rows)
+Read   buffer bytes: 1048576
+
+Total logical records skipped:          1
+Total logical records read:          1952
+Total logical records rejected:         0
+Total logical records discarded:        0
+
+Run began on Sat Dec 12 13:48:25 2026
+Run ended on Sat Dec 12 13:48:28 2026
+
+Elapsed time was:     00:00:02.78
+CPU time was:         00:00:00.20
