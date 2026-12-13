@@ -51,33 +51,25 @@ See `data/README.md` for the full column list and how each column maps to the pl
 
 ## 5. Innovation
 
-Option chosen: **User interface** combined with **Analytics dashboard**, built in **Oracle APEX** on the live Oracle database.
+A web app on top of the live Oracle database. The screen depends on who logs in: receptionist (register client, book, complete or cancel, record payment), manager (revenue, popular services, bookings by status) and auditor (audit summary and the latest audit_log rows). Every action calls a PL/SQL procedure, and Oracle's error message (for example a denied weekday action) is shown to the user. Details, code walk-through: innovation/README.md.
 
-- Staff book and manage appointments in the APEX app; each action calls a PL/SQL procedure.
-- A dashboard page shows daily bookings, monthly revenue, appointment status and the most popular services.
-- It will be demonstrated live in Phase VII and documented in `innovation/`.
+## 6. Database Design
 
-## 6. Planned tables
+Business process: see section 8. ERD: docs/design/erd.png. Data dictionary: docs/design/data_dictionary2.md. Normalization: docs/design/normalization.md.
 
-`CLIENT`, `STYLIST`, `SERVICE`, `STYLIST_SERVICE`, `STYLIST_SCHEDULE`, `APPOINTMENT`, `APPOINTMENT_SERVICE`, `PAYMENT`, `AUDIT_LOG`
+Tables: client, stylist, service_category, service, booking, booking_service, payment, previous_visit, client_history. Loaded: 1,952 bookings, about 700 generated clients, 8 services, 7 stylists, about 1,700 payments.
+
 
 ## 7. Planned PL/SQL features
 
-| Feature | Where it is used |
-|---|---|
-| Procedure `register_client` | The receptionist registers a new customer. |
-| Procedure `book_appointment` | Books a service with a stylist at a date and time after checking availability. |
-| Procedure `cancel_appointment` / `complete_appointment` | Records cancelled and completed appointments. |
-| Procedure `record_payment` | Records payment after the service. |
-| Function `is_stylist_available` | Checks a stylist is free before a booking is saved. |
-| Function `calc_appointment_total` | Adds up the price of all services in one appointment. |
-| Cursors | Loop over completed appointments to produce daily and monthly revenue and a popular-services ranking. |
-| Package `salonease_pkg` | Groups the booking, payment and report logic in one place. |
-| Trigger (double booking) | Blocks two appointments for the same stylist at overlapping times. |
-| Trigger (payment check) | Blocks payment for a cancelled appointment. |
-| Restriction rule trigger | Blocks bookings in the past or outside opening hours. |
-| Audit trigger → `AUDIT_LOG` | Records who changed or cancelled an appointment and when. |
-| Exceptions | Custom errors such as `stylist_not_available` and `invalid_appointment_time`. |
+Procedures: pr_register_client, pr_book_appointment, pr_complete_appointment, pr_cancel_appointment, pr_record_payment, pr_search_clients.
+Functions: fn_time_to_min, fn_is_valid_booking_time, fn_is_stylist_available, fn_calc_booking_total, fn_get_service_price, fn_restricted_reason, fn_upcoming_holiday_count.
+Packages: salonease_pkg (revenue, closing past bookings with a cursor, BULK COLLECT and FORALL) and salonease_rule_pkg (the weekday/holiday rule and audit logging).
+Window functions: plsql/analytics/ (RANK, running SUM, LAG, ROW_NUMBER).
+Triggers: 8 statement-level triggers, one compound trigger on booking, and a trigger that protects audit_log.
+Rule: INSERT, UPDATE and DELETE on protected tables are denied Monday to Friday and on holidays (current and next month). Every attempt, allowed or denied, is written to audit_log by an autonomous transaction.
+Security: roles salonease_employee_role, salonease_manager_role, salonease_auditor_role with least privilege; bind variables, a whitelisted sort word and escaped wildcards in pr_search_clients.
+Tests: tests/ (98 checks passed).
 
 **8. Phase I – Business Process Modeling**
 
@@ -106,7 +98,32 @@ Why it matters to the salon
 3. The published diagram link: https://canva.link/dma9gyvf7yfrm6q
 4. A link to the supporting explanation document: docs/business_process/business-process_explanation
 
-## 9. References (APA)
+## 9. How to run (step by step)
+Setup (SYSDBA, CDB): database/setup/01_create_pdb.sql, then 02_create_user.sql, 03_tablespaces.sql, 04_archive_log.sql, 05_verify.sql, 06_em_express.sql.
+Connected as bernice_admin to wed_27708_bernice_salonease_db.
+Tables: database/ddl/01_create_tables.sql, 02_constraints.sql, 03_indexes.sql, 04_views.sql.
+Data: load the CSV with SQL*Loader (database/dml/05_staging_load.ctl) or 05_staging_load.sql, then 06_clean.sql, 07_load_tables.sql, 10_validation.sql.
+Logic: plsql/functions/*, then plsql/packages/01_salonease_pkg_spec.sql, plsql/procedures/*, plsql/packages/12_salonease_pkg_body.sql.
+Rules and auditing: plsql/triggers/01 to 06 in order.
+Security: security/07_pr_search_clients.sql, then security/08_security_roles_users.sql (use your own passwords).
+Tests: tests/14_compile_check.sql, then tests/15_phase5_tests.sql.
+App: see innovation/README.md: pip install -r requirements.txt, copy .env.example, streamlit run app.py.
+
+## 10. Data pipeline, challenges and future work
+
+Data pipeline
+
+Stages: (1) Kaggle source, (2) quality check and design, (3) database, (4) cleaning and loading, (5) business logic, (6) rules, security and auditing, (7) innovation, (8) final results.
+
+Challenges (rewrite in your own words before submitting):
+
+The dataset has no client names, phone numbers or dates, so clients, dates and payments had to be generated and labelled.
+The business rule needs a test date to be demonstrated on any day of the week; salonease_rule_pkg.pr_set_test_date solves this.
+Audit rows must survive a rollback, which needs an autonomous transaction.
+
+Future work: SMS reminders, no-show prediction using the dataset, online booking, cloud deployment.
+
+## 11. References (APA)
 
 Fadil, N. F. N. (2025). *E-appointment system development for small business: Case study of Jajja Chinta Hair Salon using Shneiderman's Eight Golden Rules theory* [Bachelor's project report, Universiti Teknologi MARA]. https://ir.uitm.edu.my/133935/1/133935.pdf
 
