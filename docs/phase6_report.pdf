@@ -1,0 +1,113 @@
+# Phase VI report – Advanced programming and auditing (DRAFT)
+
+**Student:** IGIRANEZA Bernice Gentille | **ID:** 27708 | **Group:** C (Wednesday) | **Project:** SalonEase
+**PDB:** wed_27708_bernice_salonease_db | **Course:** INSY 8311, Instructor: Eric Maniraguha
+
+
+## 0. The rule and what was built
+
+*Employees cannot INSERT, UPDATE or DELETE on weekdays (Monday to Friday) or on public holidays of the upcoming month.*
+
+| Part | Object | Script |
+|---|---|---|
+| Holidays and audit tables | `HOLIDAYS`, `AUDIT_LOG`, view `vw_audit_summary` | `plsql/triggers/01` |
+| Rule function | `fn_restricted_reason`, `fn_upcoming_holiday_count` | `03` |
+| Rule package | `salonease_rule_pkg` (clock with test date, autonomous logger, `pr_enforce`) | `02`, `04` |
+| Simple triggers | `trg_<table>_rule` on the 8 other tables, `trg_audit_log_protect` | `05` |
+| Compound trigger | `trg_booking_compound` on `BOOKING` | `06` |
+| Security | roles, users, profile, safe search `pr_search_clients` | `plsql/security/07`, `08` |
+| Tests | rule, security and SQL injection tests | `tests/16`, `17`, `18` |
+
+## 1. Holidays: which holidays belong to "the upcoming month", and what happens at month and year end?
+
+The function `fn_restricted_reason` first finds the day to judge (today, or a date given). It then looks in `HOLIDAYS` for that
+date, but only holidays inside the **rule window**: from the first day of the **current month** to the last day of the **upcoming
+month** (the calendar month after the current one). A holiday is therefore known and enforced as soon as its month is the current or the
+upcoming one. Entries further away, such as tentative Eid or Easter 2027 dates, are stored but do not take effect early.
+The window is written with `TRUNC(today,'MM')` and `ADD_MONTHS(...,2)`, and `fn_upcoming_holiday_count` counts the holidays of the
+upcoming month alone (the list the manager can see ahead of time).
+At the end of a month, the window moves with the date. At the end of a year, `ADD_MONTHS` rolls December into January of the
+next year without any special code: on 31 December 2026 the upcoming month is January 2027 and the function counts its 2 holidays
+(test F-11); on 15 January 2027 it counts the 1 holiday of February (F-12). A holiday is checked before a weekday so the message names the holiday.
+
+*Interpretation note:* the sentence "public holidays of the upcoming month" is not exact about how it applies to "today".
+This design applies the rule to today when today is a listed holiday that falls in the current or upcoming month.
+
+## 2. Triggers: why a compound trigger?
+
+The 8 smaller tables use **simple statement-level triggers**: they only need to ask the package one question before the change.
+`BOOKING` is the main table and needs more: (a) check the rule once, (b) count the rows changed, (c) log one audit row for the statement
+with the row count and what changed (for example `booking 12: status BOOKED -> CANCELLED`).
+With only simple triggers: a **row-level** trigger would write one audit row per changed row (500 audit rows for a 500-row update), and
+a statement-level trigger cannot know how many rows were changed or what the first row looked like, because there is no way to
+pass values from the row trigger to the statement trigger. A row-level trigger that reads `BOOKING` itself would also raise ORA-04091
+(mutating table). The compound trigger keeps shared variables (`v_rows`, `v_detail`, `v_operation`) across its timing points,
+touches no table in `AFTER EACH ROW`, and writes one clean audit row in `AFTER STATEMENT`. Test C-05 shows a 4-row update writes ONE audit row with `rows_affected = 4`.
+
+## 3. Auditing: how is a denied attempt still saved?
+
+When the rule refuses an action, the trigger raises an error and the statement (and often the whole transaction) is rolled back,
+which would also erase an audit row written in the same transaction. `salonease_rule_pkg.pr_log_attempt` is therefore an
+**autonomous transaction** (`PRAGMA AUTONOMOUS_TRANSACTION`): it inserts into `AUDIT_LOG` and commits its own work separately, and then
+`pr_enforce` raises the error. The log row survives any rollback of the caller. Test Z-04 proves it: after `ROLLBACK` the audit rows are
+still there. The log records user (`db_user`, `os_user`, `host`), date and time, the date the rule judged, table, operation, result
+ALLOWED/DENIED, reason, rows and details. `trg_audit_log_protect` refuses any UPDATE or DELETE on the log (tests A-01, A-02).
+[SCREENSHOT: audit log query, `queries/audit_log_queries.sql` A1]
+
+## 4. Performance: TKPROF comparison
+
+Two sessions were traced: transaction 1 (register, book 2 services, cancel; a write) and transaction 2 (month report with RANK and LAG; a read).
+Fill this table from the TKPROF totals (`trace/tx1_booking_tkprof.txt`, `trace/tx2_report_tkprof.txt`):
+
+| | Tx 1 (write) | Tx 2 (read) |
+|---|---|---|
+| Parse: count / cpu / elapsed | | |
+| Execute: count / cpu / elapsed | | |
+| Fetch: count / cpu / elapsed | | |
+| query / current / disk | | |
+| rows | | |
+
+Conclusion (write from your numbers): which phase dominates each transaction, which statement is slowest, and the change
+you would make because of it. See `trace/README.md` for how to read each column and what each pattern suggests.
+[SCREENSHOT: both TKPROF outputs]
+
+## 5. Access control: who can do what?
+
+| User | Role | Can | Cannot |
+|---|---|---|---|
+| `bernice_admin` | owner / DBA | everything, including `pr_set_test_date` and maintaining `HOLIDAYS` | change or delete the audit log (trigger) |
+| `salon_receptionist` | `salonease_employee_role` | read the business tables; register, book, complete, cancel, record payments **only through the Phase V procedures**; search clients | INSERT/UPDATE/DELETE directly (ORA-01031), see the audit log, move the rule clock |
+| `salon_manager` | `salonease_manager_role` | read all business tables, the 5 report views and run `salonease_pkg` reports | change any data, book, see the audit log |
+| `salon_auditor` | `salonease_auditor_role` | read `AUDIT_LOG`, `vw_audit_summary`, `HOLIDAYS` | see client or payment data, change the log |
+
+Enforcement: (1) **roles with least privilege** (script `plsql/security/08`); (2) the procedures run with the owner's rights, so employees
+change data only through the rules inside them; (3) a **profile** locks an account after 5 failed logins, expires passwords after 90 days, limits idle time
+and sessions; (4) the weekday/holiday triggers apply to every user, including the receptionist, and log their attempts under their own name;
+(5) only the owner has EXECUTE on `salonease_rule_pkg`, so nobody can bypass the rule by changing the test date. Tests S-01 to S-24 prove each line.
+
+## 6. SQL injection
+
+*Where it could happen:* only where SQL text is built from user input. All Phase V and VI subprograms use **static SQL**, in which PL/SQL variables are always bind variables, so a typed
+value can never become SQL. The one place that needs dynamic SQL is a client search with a choice of sort order (`pr_search_clients`).
+*How it was prevented:* the typed text goes in through `USING` bind variables (and its `%`, `_`, `\` are escaped); the sort order is a word chosen from a fixed list (NAME, PHONE, NEWEST) that the code maps to fixed columns, because an identifier cannot be bound; length is limited to 50 characters.
+*How it was tested (`tests/18_sql_injection_test.sql`):* a deliberately unsafe demo procedure (dropped afterwards) shows that `x' OR '1'='1` returns every client (U-02), then the same attacks against the real procedure find nobody (U-11, U-12, U-14), the `CLIENT` table is still there (U-13), and attacks through the sort parameter are refused (U-17, U-18).
+
+## 7. Testing: how were weekends and holidays tested on a normal weekday?
+
+The rule never reads `SYSDATE` directly: it asks `salonease_rule_pkg.fn_today`. In a test session the administrator calls
+`salonease_rule_pkg.pr_set_test_date(DATE '2026-12-16')` and the rule then judges that date, while the real database clock is not touched
+and the setting disappears when the session ends (or with `pr_clear_test_date`). Each audit row records the date the rule judged (`rule_date`), so the evidence shows which date each test used.
+Weekend holidays (Sat 26 Dec 2026 Boxing Day, Sat 2 Jan 2027 New Year Holiday) were chosen so that the HOLIDAY rule is tested alone, not hidden by the weekday rule.
+Because only the owner can run these procedures, employees cannot use them to escape the rule.
+
+| Required test | Test ids |
+|---|---|
+| INSERT, UPDATE, DELETE on a weekday denied | W-01 to W-13 |
+| INSERT on a weekend allowed | E-01 to E-06 |
+| INSERT on a holiday denied | H-01 to H-03 |
+| Every attempt in the audit log with the user's name | W-02, W-03, E-02, C-01, and `audit_log_queries.sql` |
+| Clear error message | W-01 (message names the reason and when employees can work) |
+| TKPROF output for both transactions | `trace/` |
+| SQL injection attempt fails | U-11 to U-18 |
+| User without privileges blocked | S-02 to S-07, S-12 to S-14, S-21 to S-24 |
+
